@@ -1,8 +1,8 @@
 {
   "name": "cue-web-output",
   "productName": "Cue Web Output",
-  "version": "1.0.4",
-  "description": "Put a web page (overlay output URL) fullscreen on a chosen monitor, over a key colour.",
+  "version": "1.1.0",
+  "description": "Put web pages (overlay output URLs) fullscreen on chosen monitors, one per monitor, over a key colour.",
   "main": "src/main.js",
   "author": "William Eze",
   "license": "UNLICENSED",
