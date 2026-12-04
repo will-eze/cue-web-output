@@ -8,6 +8,7 @@
   "license": "UNLICENSED",
   "scripts": {
     "start": "electron .",
+    "test": "node --test test/core.test.js",
     "dist": "electron-builder --win --publish never"
   },
   "devDependencies": {
