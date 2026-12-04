@@ -21,6 +21,11 @@ const topCss = (color) =>
 
 const FRAME_CSS = `:root, html, body { color-scheme: normal !important; background: transparent !important; background-color: transparent !important; }`;
 
+// No mouse pointer on air, whatever the background: a cursor that drifts onto the
+// output screen would otherwise be keyed straight into the programme. Applied in
+// 'page' mode too, and to every iframe (a page's own `cursor:` rules lose to this).
+const CURSOR_CSS = `*, *::before, *::after { cursor: none !important; }`;
+
 // Runs inside a sub-frame (any origin). Adds or removes one <style> element.
 const frameScript = (css) => `(() => {
   const old = document.getElementById(${JSON.stringify(STYLE_ID)});
@@ -43,13 +48,13 @@ function subFrames(wc) {
 
 function paintFrame(frame, bg) {
   try {
-    frame.executeJavaScript(frameScript(BG[bg] ? FRAME_CSS : '')).catch(() => {});
+    frame.executeJavaScript(frameScript(BG[bg] ? FRAME_CSS + CURSOR_CSS : CURSOR_CSS)).catch(() => {});
   } catch {
     /* frame went away */
   }
 }
 
-/** Apply (or, for 'page', remove) the key colour on the window, the page and every iframe. */
+/** Apply (or, for 'page', remove) the key colour on the window, the page and every iframe; hide the cursor in all modes. */
 function applyBackground(w, bg) {
   if (!w || w.isDestroyed()) return;
   const wc = w.webContents;
@@ -58,16 +63,14 @@ function applyBackground(w, bg) {
   const old = w._bgCssKey;
   w._bgCssKey = null;
   if (old) wc.removeInsertedCSS(old).catch(() => {});
-  if (color) {
-    wc.insertCSS(topCss(color))
-      .then((key) => {
-        if (w.isDestroyed()) return;
-        // a newer call may have run while this one was in flight
-        if (w._bgCssKey) wc.removeInsertedCSS(key).catch(() => {});
-        else w._bgCssKey = key;
-      })
-      .catch(() => {});
-  }
+  wc.insertCSS(color ? topCss(color) + CURSOR_CSS : CURSOR_CSS)
+    .then((key) => {
+      if (w.isDestroyed()) return;
+      // a newer call may have run while this one was in flight
+      if (w._bgCssKey) wc.removeInsertedCSS(key).catch(() => {});
+      else w._bgCssKey = key;
+    })
+    .catch(() => {});
   for (const f of subFrames(wc)) paintFrame(f, bg);
 }
 
