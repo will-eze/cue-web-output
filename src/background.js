@@ -63,12 +63,16 @@ function applyBackground(w, bg) {
   const old = w._bgCssKey;
   w._bgCssKey = null;
   if (old) wc.removeInsertedCSS(old).catch(() => {});
+  // Several calls can be in flight (navigation, DOM ready, load, a background
+  // change): only the newest one's CSS may stay, or a quick Green → Blue could end
+  // with the green rule still applied.
+  const gen = (w._bgGen = (w._bgGen || 0) + 1);
   wc.insertCSS(color ? topCss(color) + CURSOR_CSS : CURSOR_CSS)
     .then((key) => {
       if (w.isDestroyed()) return;
-      // a newer call may have run while this one was in flight
-      if (w._bgCssKey) wc.removeInsertedCSS(key).catch(() => {});
-      else w._bgCssKey = key;
+      if (gen !== w._bgGen) { wc.removeInsertedCSS(key).catch(() => {}); return; }
+      if (w._bgCssKey) wc.removeInsertedCSS(w._bgCssKey).catch(() => {});
+      w._bgCssKey = key;
     })
     .catch(() => {});
   for (const f of subFrames(wc)) paintFrame(f, bg);

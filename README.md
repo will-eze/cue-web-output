@@ -17,14 +17,16 @@ Each card in the window is one output: one URL on one monitor.
 
 To drive a second screen, click **+ Add output** and do the same in the new card. A new output starts on a monitor no other output uses. Each display takes one output: the app refuses to put a second live output on a monitor that already has one, and says which output is there. **Go live all** and **Stop all** act on every output at once. Give an output a name by clicking its title ("Output 1"). **Remove** takes a card away once that output is stopped.
 
-Each output is frameless, always on top, fullscreen and has no mouse pointer. Each one, on its own:
+Each output is frameless, fullscreen and has no mouse pointer: the pointer is hidden whenever it is over a live output, from the moment a page starts loading (iframes too), so a mouse drifting across from the operator's screen never shows on air. Nothing shows over a live output: it stays at the top of the always-on-top layer and is raised again every second, and at once if anything gets in front of it, without taking focus from the window you are working in. (Windows' own Start menu, Alt+Tab and notifications sit above every app; Windows turns on Do Not Disturb while a fullscreen app is showing.)
+
+Each one, on its own:
 
 - retries every 3 seconds if the page fails to load or crashes;
 - follows its monitor by name, so it reopens on the right screen when that monitor is unplugged and reconnected, even if Windows gives it a new ID or position (identical monitors are told apart by position);
 - stays fullscreen in place when other monitors are added or removed;
 - comes back on launch if it was live when the app last closed.
 
-Tick **Start when Windows starts** for a dedicated screen machine. Press **Esc** on an output (or **Stop** on its card) to take that output down; the others stay up.
+Tick **Start when Windows starts** for a dedicated screen machine. To take an output down, click its screen and press **Esc** (or click **Stop** on its card); the others stay up.
 
 Identify displays skips any monitor that has a live output on it, so nothing appears on air.
 

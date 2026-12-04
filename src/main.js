@@ -191,10 +191,30 @@ function fitAll() {
   }
 }
 
+// Nothing may show over a live output. On Windows every always-on-top window
+// (Task Manager, call pop-ups, other apps' "on top" windows, a tooltip) shares one
+// band, and whichever was raised last wins, so being always-on-top once is not
+// enough: each live output is raised to the top of that band again every second,
+// and at once when it loses focus or its on-top flag, or is minimised or hidden.
+// moveTop never activates the window, so the operator's typing is never stolen.
+// (Windows' own Start menu, Alt+Tab and notifications sit above every app and
+// cannot be covered; fullscreen apps turn on Do Not Disturb by default.)
+function keepOnTop(w) {
+  if (!w || w.isDestroyed() || w._closing) return; // never bring back one going down
+  if (!w.isVisible()) w.showInactive();
+  w.setAlwaysOnTop(true, 'screen-saver');
+  w.moveTop();
+}
+function keepAllOnTop() {
+  for (const o of settings.outputs) keepOnTop(liveWin(o.id));
+}
+
 let watchdog = null;
+let topdog = null;
 function startWatchdog() {
   if (watchdog) return;
   watchdog = setInterval(fitAll, 2000);
+  topdog = setInterval(keepAllOnTop, 1000);
 }
 
 const waitingMessage = (o) => `Waiting for ${o?.display?.label || 'the display'} to reconnect…`;
@@ -268,6 +288,7 @@ function start(id, { url, displayId, bg } = {}) {
     frame: false,
     alwaysOnTop: true,
     skipTaskbar: true,
+    minimizable: false,
     show: true,
     backgroundColor: BG[o.bg] || '#000000',
     title: `Web Output: ${o.name}`,
@@ -295,6 +316,15 @@ function start(id, { url, displayId, bg } = {}) {
     if (input.type === 'keyDown' && input.key === 'Escape') { e.preventDefault(); if (mine()) stop(id); }
   });
   w.webContents.on('did-start-loading', () => { if (mine()) setStatus(id, { loading: true }); });
+  // No pointer and the key colour from the moment each document commits, not only
+  // once its DOM is ready: a pointer resting on the screen must not show while a
+  // page loads, reloads or retries. Then again at DOM ready and load (below).
+  w.webContents.on('did-navigate', () => { if (mine()) applyBackground(w, getOutput(id)?.bg); });
+  w.webContents.on('did-frame-navigate', (_e, _url, _code, _status, isMainFrame, processId, routingId) => {
+    if (!mine() || isMainFrame) return;
+    const f = webFrameMain.fromId(processId, routingId);
+    if (f) paintFrame(f, getOutput(id)?.bg);
+  });
   // Key colour as soon as the page's DOM exists (not only once every image and
   // script has loaded), and again for each iframe that loads after (background.js).
   w.webContents.on('dom-ready', () => { if (mine()) applyBackground(w, getOutput(id)?.bg); });
@@ -321,6 +351,11 @@ function start(id, { url, displayId, bg } = {}) {
     scheduleRetry(id);
   });
   w.setAlwaysOnTop(true, 'screen-saver');
+  w.on('close', () => { w._closing = true; });
+  w.on('blur', () => { if (mine()) keepOnTop(w); });
+  w.on('always-on-top-changed', (_e, onTop) => { if (mine() && !onTop) keepOnTop(w); });
+  w.on('minimize', () => { if (mine()) { w.restore(); keepOnTop(w); } });
+  w.on('hide', () => { if (mine()) keepOnTop(w); });
   w.on('leave-full-screen', () => { if (!w._refitting && !w.isDestroyed()) w.setFullScreen(true); });
   w.on('closed', () => {
     if (mine()) {
