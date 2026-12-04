@@ -11,81 +11,118 @@
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--text); font: 13px/1.4 "Segoe UI", system-ui, sans-serif; }
-  main { padding: 20px; display: flex; flex-direction: column; gap: 18px; }
-  header { display: flex; align-items: center; gap: 10px; }
+  main { padding: 16px 20px 20px; display: flex; flex-direction: column; gap: 14px; }
+  header { display: flex; align-items: center; gap: 8px; }
   header h1 { font-size: 15px; font-weight: 600; margin: 0; flex: 1; }
-  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+  #summary { color: var(--muted); font-variant-numeric: tabular-nums; margin-right: 4px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
   .dot.live { background: var(--green); } .dot.err { background: var(--red); }
-  #status { color: var(--muted); font-variant-numeric: tabular-nums; }
-  label.field { display: flex; flex-direction: column; gap: 6px; }
   .lbl { color: var(--muted); font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  label.field, div.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
   input[type=text], select {
     background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
-    padding: 9px 10px; font: inherit; width: 100%;
+    padding: 8px 10px; font: inherit; width: 100%;
   }
   input[type=text]:focus, select:focus { outline: none; border-color: var(--blue); }
-  .seg { display: flex; gap: 6px; }
-  .seg button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; }
-  .sw { width: 10px; height: 10px; border-radius: 2px; border: 1px solid #fff3; }
   button {
     background: var(--raised); color: var(--text); border: 1px solid var(--line); border-radius: 6px;
-    padding: 9px 12px; font: inherit; cursor: pointer;
+    padding: 8px 12px; font: inherit; cursor: pointer; white-space: nowrap;
   }
   button:hover { border-color: #3a4350; }
   button.on { border-color: var(--blue); color: #fff; }
-  .actions { display: flex; gap: 8px; }
-  #go { flex: 1; background: var(--green); color: #04150b; border-color: var(--green); font-weight: 600; }
-  #go.update { background: var(--blue); border-color: var(--blue); color: #fff; }
-  #stop { background: transparent; border-color: var(--red); color: var(--red); }
   button:disabled { opacity: .4; cursor: default; }
+  button.ghost { background: transparent; }
+  button.danger { background: transparent; border-color: var(--red); color: var(--red); }
+  button.go { flex: 1; background: var(--green); color: #04150b; border-color: var(--green); font-weight: 600; }
+  button.go.update { background: var(--blue); border-color: var(--blue); color: #fff; }
+
+  #outputs { display: flex; flex-direction: column; gap: 12px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
+  .card.is-live { border-color: #24533a; }
+  .card .head { display: flex; align-items: center; gap: 8px; }
+  .card .name {
+    flex: 1; min-width: 0; background: transparent; border: 1px solid transparent; padding: 3px 6px; margin-left: -6px;
+    font-size: 14px; font-weight: 600;
+  }
+  .card .name:hover { border-color: var(--line); }
+  .card .status { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; max-width: 55%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .remove { padding: 4px 10px; font-size: 12px; }
+  .card input[type=text].url, .card select { background: var(--bg); }
+  .row2 { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; }
+  .sw { width: 10px; height: 10px; border-radius: 2px; border: 1px solid #fff3; }
+  .actions { display: flex; gap: 8px; align-items: center; }
+  .actions label { display: flex; gap: 6px; align-items: center; color: var(--muted); cursor: pointer; margin-right: 4px; }
+  .error { color: var(--red); min-height: 1.4em; margin-top: -4px; }
+  .error:empty { display: none; }
+
+  #add { align-self: flex-start; }
   .checks { display: flex; flex-direction: column; gap: 8px; color: var(--muted); }
   .checks label { display: flex; gap: 8px; align-items: center; cursor: pointer; }
-  #error { color: var(--red); min-height: 1.4em; }
+  #message { color: var(--muted); min-height: 1.4em; }
+  #message.err { color: var(--red); }
+  #message:empty { display: none; }
   .hint { color: var(--muted); font-size: 12px; border-top: 1px solid var(--line); padding-top: 12px; }
 </style>
 </head>
 <body>
 <main>
   <header>
-    <span class="dot" id="dot"></span>
     <h1>Web Output</h1>
-    <span id="status">Off</span>
+    <span id="summary">Off</span>
+    <button id="identify" class="ghost" title="Show each monitor's number and name on it for a moment">Identify displays</button>
+    <button id="startAll">Go live all</button>
+    <button id="stopAll" class="danger">Stop all</button>
   </header>
+  <div id="message"></div>
 
-  <label class="field">
-    <span class="lbl">URL</span>
-    <input type="text" id="url" placeholder="https://app.overlays.uno/output/…" spellcheck="false" />
-  </label>
-
-  <label class="field">
-    <span class="lbl">Display</span>
-    <select id="display"></select>
-  </label>
-
-  <div class="field">
-    <span class="lbl">Background</span>
-    <div class="seg" id="bg">
-      <button data-bg="green"><span class="sw" style="background:#00FF00"></span>Green</button>
-      <button data-bg="blue"><span class="sw" style="background:#0000FF"></span>Blue</button>
-      <button data-bg="black"><span class="sw" style="background:#000"></span>Black</button>
-      <button data-bg="page">Page</button>
-    </div>
-  </div>
+  <div id="outputs"></div>
+  <button id="add" class="ghost">+ Add output</button>
 
   <div class="checks">
-    <label><input type="checkbox" id="muted" /> Mute page audio</label>
-    <label><input type="checkbox" id="login" /> Start when Windows starts (output reopens if it was live)</label>
+    <label><input type="checkbox" id="login" /> Start when Windows starts (outputs reopen if they were live)</label>
   </div>
 
-  <div class="actions">
-    <button id="go">Go Live</button>
-    <button id="reload" disabled>Reload</button>
-    <button id="stop" disabled>Stop</button>
-  </div>
-  <div id="error"></div>
-
-  <div class="hint">Press Esc on the output screen to take it down. Key colours only show where the page is transparent; "Page" keeps the page's own background.</div>
+  <div class="hint">Each output goes on its own display. Paste a URL and press Enter to go live. Press Esc on an output screen to take that output down. Key colours only show where the page is transparent; "Page" keeps the page's own background.</div>
 </main>
+
+<template id="card">
+  <section class="card">
+    <div class="head">
+      <span class="dot"></span>
+      <input type="text" class="name" spellcheck="false" maxlength="40" aria-label="Output name" />
+      <span class="status">Off</span>
+      <button class="remove ghost" title="Remove this output (stop it first)">Remove</button>
+    </div>
+    <label class="field">
+      <span class="lbl">URL</span>
+      <input type="text" class="url" placeholder="https://app.overlays.uno/output/…" spellcheck="false" />
+    </label>
+    <div class="row2">
+      <label class="field">
+        <span class="lbl">Display</span>
+        <select class="display"></select>
+      </label>
+      <div class="field">
+        <span class="lbl">Background</span>
+        <div class="seg">
+          <button data-bg="green"><span class="sw" style="background:#00FF00"></span>Green</button>
+          <button data-bg="blue"><span class="sw" style="background:#0000FF"></span>Blue</button>
+          <button data-bg="black"><span class="sw" style="background:#000"></span>Black</button>
+          <button data-bg="page">Page</button>
+        </div>
+      </div>
+    </div>
+    <div class="actions">
+      <label><input type="checkbox" class="muted" /> Mute audio</label>
+      <button class="go">Go Live</button>
+      <button class="reload" disabled>Reload</button>
+      <button class="stop danger" disabled>Stop</button>
+    </div>
+    <div class="error"></div>
+  </section>
+</template>
 <script src="control.js"></script>
 </body>
 </html>

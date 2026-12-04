@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'self'" />
+<title>Identify</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; cursor: none; user-select: none; }
+  body { display: flex; align-items: center; justify-content: center; font-family: "Segoe UI", system-ui, sans-serif; }
+  .card {
+    width: calc(100% - 16px); height: calc(100% - 16px); box-sizing: border-box;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+    background: rgba(14, 16, 20, .92); color: #e6e9ee; border: 3px solid #3b8cff; border-radius: 18px;
+  }
+  #n { font-size: 200px; font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+  #name { font-size: 34px; font-weight: 600; max-width: 92%; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #size { font-size: 20px; color: #8b94a3; }
+</style>
+</head>
+<body>
+<div class="card"><div id="n"></div><div id="name"></div><div id="size"></div></div>
+<script src="identify.js"></script>
+</body>
+</html>
